@@ -11,7 +11,7 @@ Works with **Claude Code, Codex, Cursor, Antigravity, WorkBuddy, OpenClaw**, and
 ### 1. Install the Skill
 
 ```bash
-npx skills add Wayne-enyaW/haotoo-skills
+npx skills add haotoo-travel/skills
 ```
 
 ### 2. Connect the HaoToo Remote MCP Server
@@ -48,7 +48,7 @@ Turns a connected AI agent from a basic stop writer into a thorough travel resea
 
 **好途旅行（HaoToo）官方开源 AI Agent Skill 仓库**，配合好途远程 MCP 服务使用。
 
-1. 安装 Skill：`npx skills add Wayne-enyaW/haotoo-skills`
+1. 安装 Skill：`npx skills add haotoo-travel/skills`
 2. 在你的 AI 客户端添加远程 MCP 地址：`https://howtoplanatrip.app/api/mcp` 并完成 OAuth 授权登录
 3. 直接说出你的旅行需求（目的地、天数、同行人、偏好或贴入攻略笔记），Agent 会先按地点类型联网调研（如博物馆镇馆之宝与闭馆日、餐厅真实口碑与特色菜、观景点最佳光线）、结合好途公开行程与缓存地点信息排定顺路日程、把精华实用攻略写入每个地点笔记、免费优化每天路线，并透明汇报实际消耗与剩余点数。
 
