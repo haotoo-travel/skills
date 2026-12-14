@@ -65,7 +65,7 @@ Every metered tool returns a `billing` receipt (`creditsCharged`, `availableCred
 
 ### Step 5: Write stays, transport, stops, notes & checklist
 - Save hotel/stay area (`save_stay`) and major intercity transport (`save_transport`) when known.
-- Batch-add stops with `add_stops_batch` (up to 25 stops per call, 0 Credits). Give every stop:
+- Batch-add stops with `add_stops_batch` (up to 25 stops per call, 0 Credits), passing each stop's `placeRef` returned by `search_places`. Give every stop:
   - Realistic `plannedStartTime` (`HH:MM`) and `durationMinutes`.
   - A concise, high-value `notes` field written like a sharp local friend (highlights, what to order/see, booking/timing tip, short opening/closed reminder if critical — typically 2–5 compact lines, never generic fluff).
 - Add a whole-trip logistics summary with `create_trip_note` (neighborhood overview, airport/rail transfer, transit card/payment tips, reservation deadlines).
@@ -87,7 +87,7 @@ Every metered tool returns a `billing` receipt (`creditsCharged`, `availableCred
 
 ## Workflow C: Audit & Enrich an Existing HaoToo Trip
 
-1. Call `list_trips` (if no `tripId` given) and `read_trip` (`sections: ["plan", "notes", "preparation"]`, 0 Credits).
+1. Call `list_trips` (if no `tripId` given) and `read_trip` (`section: "plan"`, plus `"notes"` and `"preparation"` as needed, 0 Credits).
 2. Batch-call `get_place_details` (0 Credits) on all scheduled stops.
 3. Audit against four checks:
    - **Operational conflicts**: closed days, opening-hour mismatches, `permanently_closed` / `temporarily_closed` venues.
