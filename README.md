@@ -16,7 +16,11 @@ npx skills add haotoo-travel/skills
 
 ### 2. Connect the HaoToo Remote MCP Server
 
-Add this remote HTTP MCP endpoint in your AI app and sign in with your HaoToo account via OAuth:
+**Recommended for AI Agents (OpenClaw, WorkBuddy, Cursor, Claude Code, Codex, Antigravity):**
+Open **Me → Connect AI** in the HaoToo iOS App or web (`howtoplanatrip.app/connections`), tap **Connect AI assistant**, and paste the generated 10-minute one-time pairing prompt to your agent. The bundled `scripts/pair.mjs` script silently exchanges the one-time code for a revocable personal key, saves it locally (`~/.config/haotoo/mcp-key`, `0600`), and never echoes the permanent key into chat history.
+
+**For Claude / ChatGPT web & apps (OAuth Connectors):**
+Add this remote HTTP MCP endpoint in Connectors / Integrations and sign in with your HaoToo account:
 
 ```text
 https://howtoplanatrip.app/api/mcp
@@ -48,8 +52,8 @@ Turns a connected AI agent from a basic stop writer into a thorough travel resea
 
 **好途旅行（HaoToo）官方开源 AI Agent Skill 仓库**，配合好途远程 MCP 服务使用。
 
-1. 安装 Skill：`npx skills add haotoo-travel/skills`
-2. 在你的 AI 客户端添加远程 MCP 地址：`https://howtoplanatrip.app/api/mcp` 并完成 OAuth 授权登录
+1. 在好途 App 或网页端进入 **我的 → 连接 AI 助手**，点 **一键连接 AI 助手**，把生成的 **10 分钟一次性配对指令** 复制发给你的 AI Agent（内置 `scripts/pair.mjs` 会静默换取永久密钥并写入本机受保护文件，不在聊天记录留下永久密钥）；
+2. 若使用 Claude / ChatGPT 网页版或客户端，在连接器设置中添加 `https://howtoplanatrip.app/api/mcp` 并登录授权即可；
 3. 直接说出你的旅行需求（目的地、天数、同行人、偏好或贴入攻略笔记），Agent 会先按地点类型联网调研（如博物馆镇馆之宝与闭馆日、餐厅真实口碑与特色菜、观景点最佳光线）、结合好途公开行程与缓存地点信息排定顺路日程、把精华实用攻略写入每个地点笔记、免费优化每天路线，并透明汇报实际消耗与剩余点数。
 
 详细配置与点数说明见：[howtoplanatrip.app/zh/mcp](https://howtoplanatrip.app/zh/mcp)

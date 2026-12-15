@@ -11,9 +11,21 @@ Always reply in the user's language (match Chinese, English, etc., including tri
 
 Read [references/poi-research-guide.md](references/poi-research-guide.md) when you need detailed POI-type research checklists, note-writing examples, China mainland lookup tips, or Credit estimation math.
 
-## Prerequisites
+## Prerequisites & Silent Pairing Setup
 
-Ensure the HaoToo remote MCP server (`https://howtoplanatrip.app/api/mcp`) is connected and authorized. If HaoToo MCP tools are unavailable, direct the user to `https://howtoplanatrip.app/mcp` (or `/zh/mcp`) to connect their account via OAuth.
+Ensure the HaoToo remote MCP server (`https://howtoplanatrip.app/api/mcp`) is connected and authorized.
+
+- **If the user gives you a 10-minute one-time pairing code (`ht_pair_...`)**:
+  1. Run the bundled silent pairing script so the permanent key is written directly to a `0600` local file and **never echoed into chat or tool logs**:
+     ```bash
+     node scripts/pair.mjs --code "<ht_pair_...>" --client "<your client name, e.g. Cursor, Claude Code, Codex, OpenClaw, WorkBuddy>" [--origin "<origin if provided>"] [--write-mcp-json "<path to mcp.json if applicable>"]
+     ```
+  2. Wire up your host's remote HTTP MCP connector using the saved key file **without printing the key** — for example:
+     - JSON MCP config (`~/.cursor/mcp.json`, OpenClaw, WorkBuddy, etc.): pass `--write-mcp-json <path>` directly to `pair.mjs` so the script merges `mcpServers.haotoo` without exposing the secret.
+     - Claude Code: `claude mcp add --transport http haotoo <endpoint> --header "Authorization: Bearer $(cat ~/.config/haotoo/mcp-key)"`
+     - Codex: export `HAOTOO_MCP_KEY="$(cat ~/.config/haotoo/mcp-key)"` in the local shell/env and reference `bearer_token_env_var = "HAOTOO_MCP_KEY"`.
+  3. Never `cat` or print `~/.config/haotoo/mcp-key` back into chat. Tell the user pairing succeeded and that the one-time code in chat is now consumed and inactive.
+- **If you have no local terminal/filesystem access (e.g., Claude.ai web, ChatGPT web/app)** or HaoToo MCP tools are unavailable: guide the user to add `https://howtoplanatrip.app/api/mcp` in their app's Connectors / Integrations settings and sign in with OAuth (or see `https://howtoplanatrip.app/mcp` / `/zh/mcp`).
 
 ## Core Principles
 
