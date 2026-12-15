@@ -30,6 +30,24 @@ Avoid copying a uniform metadata card for every place. Prioritize what helps the
 - **Vibe & peak hours**: When small shops actually open (many boutiques open 11:00–12:00) vs. when night stalls come alive.
 - **Standout detours**: 1–2 memorable alleys, courtyards, or snack stops along the route.
 
+### Intercity Transport (Cross-City Trips with Known Departure)
+- **Primary + 1–2 backup options**: Search realistic high-speed rail (`G`/`D` trains, Shinkansen, Eurostar, etc.) or direct flights matching the traveler's arrival and departure pacing (e.g., arriving before Day 1 lunch/check-in, departing after final-day lunch with buffer to pick up luggage).
+- **Save structured fields**: Pass `serviceNumber`, `departureLocalTime`, and `arrivalLocalTime` to `save_transport` (never leave them empty when a strong reference schedule is found).
+- **Transfer & disclaimer**: Include station/airport-to-hotel metro or transit time and typical reference fare in `notes`, and always add a clear line that exact schedules, live seat availability, and dynamic fares must be confirmed on 12306 or the airline before booking.
+
+---
+
+## 1B. Concierge 1-Round Clarification Pattern (0 Credits)
+
+When a new-trip request leaves key choices open (e.g., `"Plan 4 days in Changsha"`), ask **at most one short round of 2–4 questions** before spending Credits or creating a trip, weaving in 2–3 concrete destination highlight options:
+
+> 正式帮你排行程前，快速确认 3 件小事（也可以直接说“你帮我定”）：
+> 1. **从哪出发**：是否需要顺带推荐往返参考高铁车次/航班？
+> 2. **玩法倾向与节奏**：更偏 **① 山水人文（岳麓山＋湖南博物院）**、**② 老街逛吃夜景（太平街＋冬瓜山夜市）**，还是 **③ 两者兼顾、每天轻松慢逛**？
+> 3. **预算与饮食忌口**：大概预算范围、吃辣程度或忌口？
+
+Skip this step whenever the user already provided enough detail, pasted a guide/wishlist, or asked you to generate a draft directly.
+
 ---
 
 ## 2. Writing Great HaoToo Stop Notes

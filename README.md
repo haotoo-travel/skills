@@ -41,6 +41,8 @@ Full client setup instructions (Claude, ChatGPT, Cursor, Claude Code, Codex, Wor
 
 Turns a connected AI agent from a basic stop writer into a thorough travel researcher and itinerary architect:
 
+- **Tailored 1-round concierge clarification**: When key preferences (departure city, pace, dietary needs, or style) are missing, asks at most one concise round of 2–4 questions with 2–3 concrete destination highlight directions before spending Credits or creating a trip.
+- **Proactive cross-city reference transport**: When departure city is known on cross-city trips, researches realistic reference outbound and return trains or flights via web search, writes recommended service numbers and times into HaoToo transport cards aligned with Day 1 arrival and final-day departure, and clearly marks fares/schedules as reference pending live 12306/airline confirmation.
 - **POI-type-aware research**: Tailors web search and curation to each place type — signature exhibits, historical significance, and closed days for museums; real diner favorites, must-order dishes, and queue patterns for restaurants; best light and access tips for viewpoints and parks.
 - **Constraints drive scheduling**: Respects closed days (never puts a Monday-closed museum on Monday), last-entry cutoffs, midday breaks, and neighborhood clustering before writing stops.
 - **Rich, concise stop notes**: Writes practical, friend-style on-site notes inside each HaoToo stop instead of rigid boilerplate templates.
@@ -58,7 +60,7 @@ Turns a connected AI agent from a basic stop writer into a thorough travel resea
 
 1. 在好途 App 或网页端进入 **我的 → 连接 AI 助手**，点 **一键连接 AI 助手**，把生成的 **10 分钟一次性配对指令** 复制发给你的 AI Agent（内置 `scripts/pair.mjs` 会静默换取永久密钥并写入本机受保护文件，不在聊天记录留下永久密钥）；
 2. 若使用 Claude / ChatGPT 网页版或客户端，在连接器设置中添加 `https://howtoplanatrip.app/api/mcp` 并登录授权即可；
-3. 直接说出你的旅行需求（目的地、天数、同行人、偏好或贴入攻略笔记），Agent 会先按地点类型联网调研（如博物馆镇馆之宝与闭馆日、餐厅真实口碑与特色菜、观景点最佳光线）、结合好途公开行程与缓存地点信息排定顺路日程、把精华实用攻略写入每个地点笔记、免费优化每天路线，并透明汇报实际消耗与剩余点数。
+3. 直接说出你的旅行需求（目的地、天数、同行人、偏好或贴入攻略笔记）：若关键信息（如出发地、节奏松紧、口味忌口或玩法倾向）尚未明确，Agent 会先轻问 1 轮并给出代表景点方向供你挑；确认后自动联网调研跨城参考车次/航班与各类型地点深度攻略、结合好途公开行程与缓存地点信息排定顺路日程、把精华实用攻略写入每个地点笔记与预算说明、免费优化每天路线，并透明汇报实际消耗与剩余点数。
 
 详细配置与点数说明见：[howtoplanatrip.app/zh/mcp](https://howtoplanatrip.app/zh/mcp)
 
