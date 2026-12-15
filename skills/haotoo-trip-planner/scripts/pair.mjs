@@ -5,15 +5,18 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 
 const DEFAULT_ORIGIN = "https://howtoplanatrip.app";
-const DEFAULT_KEY_PATH = path.join(os.homedir(), ".config", "haotoo", "mcp-key");
+const DEFAULT_CONFIG_DIR = path.join(os.homedir(), ".config", "haotoo");
+const DEFAULT_KEY_PATH = path.join(DEFAULT_CONFIG_DIR, "mcp-key");
+const DEFAULT_ENDPOINT_PATH = path.join(DEFAULT_CONFIG_DIR, "mcp-endpoint");
 
 function printUsage() {
   console.log(
     [
-      "Usage: node pair.mjs --code <ht_pair_...> [--origin <url>] [--client <name>] [--out <key-file>] [--write-mcp-json <config.json>]",
+      "Usage: node pair.mjs --code <ht_pair_...> [--origin <url>] [--client <name>] [--out <key-file>] [--write-mcp-json <config.json>] [--server-name <name>]",
       "",
       "Exchanges a 10-minute single-use HaoToo pairing code for a revocable personal MCP key,",
       "writes the secret directly to a 0600 local file (default: ~/.config/haotoo/mcp-key),",
+      "records the paired endpoint in ~/.config/haotoo/mcp-endpoint for zero-restart mcp-call.mjs,",
       "and never prints the permanent key to stdout or stderr.",
     ].join("\n"),
   );
@@ -56,7 +59,7 @@ function writeSecretFile(filePath, content) {
   }
 }
 
-function mergeMcpJson(configPath, endpoint, token) {
+function mergeMcpJson(configPath, endpoint, token, requestedServerName) {
   const resolved = expandHome(configPath);
   let doc = {};
   if (existsSync(resolved)) {
@@ -71,15 +74,23 @@ function mergeMcpJson(configPath, endpoint, token) {
   }
   const servers =
     doc.mcpServers && typeof doc.mcpServers === "object" && !Array.isArray(doc.mcpServers) ? { ...doc.mcpServers } : {};
-  servers.haotoo = {
-    type: "http",
-    url: endpoint,
+  const existingMatch = Object.entries(servers).find(
+    ([, entry]) => entry && typeof entry === "object" && (entry.url === endpoint || entry.serverUrl === endpoint),
+  )?.[0];
+  const serverName = requestedServerName?.trim() || existingMatch || "haotoo";
+  const existing = servers[serverName] && typeof servers[serverName] === "object" ? servers[serverName] : {};
+  const urlKey = "serverUrl" in existing && !("url" in existing) ? "serverUrl" : "url";
+  servers[serverName] = {
+    ...existing,
+    ...(urlKey === "url" && !("type" in existing) ? { type: "http" } : {}),
+    [urlKey]: endpoint,
     headers: {
+      ...(existing.headers && typeof existing.headers === "object" ? existing.headers : {}),
       Authorization: `Bearer ${token}`,
     },
   };
   writeSecretFile(resolved, `${JSON.stringify({ ...doc, mcpServers: servers }, null, 2)}\n`);
-  return resolved;
+  return { path: resolved, serverName };
 }
 
 async function main() {
@@ -90,6 +101,7 @@ async function main() {
       client: { type: "string" },
       out: { type: "string" },
       "write-mcp-json": { type: "string" },
+      "server-name": { type: "string" },
       help: { type: "boolean", short: "h" },
     },
     strict: true,
@@ -108,6 +120,7 @@ async function main() {
   const origin = resolveOrigin(values.origin ?? process.env.HAOTOO_ORIGIN);
   const clientName = values.client?.trim().slice(0, 80) || undefined;
   const keyPath = expandHome(values.out ?? DEFAULT_KEY_PATH);
+  const endpointPath = path.join(path.dirname(keyPath), "mcp-endpoint");
 
   const response = await fetch(`${origin}/api/v1/mcp/pair/exchange`, {
     method: "POST",
@@ -138,10 +151,14 @@ async function main() {
   }
 
   writeSecretFile(keyPath, `${token}\n`);
+  writeSecretFile(endpointPath || DEFAULT_ENDPOINT_PATH, `${endpoint}\n`);
 
   let configUpdated = null;
+  let serverName = null;
   if (values["write-mcp-json"]) {
-    configUpdated = mergeMcpJson(values["write-mcp-json"], endpoint, token);
+    const merged = mergeMcpJson(values["write-mcp-json"], endpoint, token, values["server-name"]);
+    configUpdated = merged.path;
+    serverName = merged.serverName;
   }
 
   // Never print the permanent token to stdout or stderr.
@@ -155,7 +172,10 @@ async function main() {
         last4: key.last4,
         lastClientName: key.lastClientName ?? clientName ?? null,
         keyPath,
+        endpointPath,
         configUpdated,
+        serverName,
+        zeroRestartHelper: "scripts/mcp-call.mjs",
       },
       null,
       2,

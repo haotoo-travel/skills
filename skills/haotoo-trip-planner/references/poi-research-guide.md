@@ -65,8 +65,8 @@ Aim for **2–5 short, scannable lines** (roughly 60–160 words in English or 9
 
 | Action | Credits | Notes |
 | --- | --- | --- |
-| `read_membership`, `list_trips`, `read_trip` | 0 | Always free |
-| `search_public_trips`, `read_public_trip` | 0 | Cache/public projection only |
+| `read_membership`, `list_trips`, `read_trip`, `read_budget`, `set_budget` | 0 | Always free (never log budget estimates via `add_expense`) |
+| `search_public_trips`, `read_public_trip`, `search_hotels` | 0 | Cache/public projection or hotel inventory (supports `starRatings`, budget cap, `price_asc`) |
 | `get_place_details` (1–15 IDs per call) | 0 | Cache-only; zero external calls |
 | `resolve_location`, `create_trip`, `add_stops_batch`, `update_stop_details`, `create_trip_note`, `add_preparation_item`, `save_stay`, `save_transport` | 0 | Always free |
 | `optimize_day` | 0 | Free single-day route optimization |

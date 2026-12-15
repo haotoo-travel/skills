@@ -17,7 +17,9 @@ npx skills add haotoo-travel/skills
 ### 2. Connect the HaoToo Remote MCP Server
 
 **Recommended for AI Agents (OpenClaw, WorkBuddy, Cursor, Claude Code, Codex, Antigravity):**
-Open **Me → Connect AI** in the HaoToo iOS App or web (`howtoplanatrip.app/connections`), tap **Connect AI assistant**, and paste the generated 10-minute one-time pairing prompt to your agent. The bundled `scripts/pair.mjs` script silently exchanges the one-time code for a revocable personal key, saves it locally (`~/.config/haotoo/mcp-key`, `0600`), and never echoes the permanent key into chat history.
+Open **Me → Connect AI** in the HaoToo iOS App or web (`howtoplanatrip.app/connections`), tap **Connect AI assistant**, and paste the generated 10-minute one-time pairing prompt to your agent. The bundled `scripts/pair.mjs` script silently exchanges the one-time code for a revocable personal key, saves it locally (`~/.config/haotoo/mcp-key`, `0600`), and never echoes the permanent key into chat history. Immediately after pairing, agents can call `/api/mcp` right away via `scripts/mcp-call.mjs` even before the host reloads native MCP tools.
+
+**Upgrading later:** Re-running `npx skills add haotoo-travel/skills -g -y` updates only the Skill files and scripts — your saved `~/.config/haotoo/mcp-key` and MCP connector stay intact, so you never need to re-pair.
 
 **For Claude / ChatGPT web & apps (OAuth Connectors):**
 Add this remote HTTP MCP endpoint in Connectors / Integrations and sign in with your HaoToo account:
@@ -43,6 +45,8 @@ Turns a connected AI agent from a basic stop writer into a thorough travel resea
 - **Constraints drive scheduling**: Respects closed days (never puts a Monday-closed museum on Monday), last-entry cutoffs, midday breaks, and neighborhood clustering before writing stops.
 - **Rich, concise stop notes**: Writes practical, friend-style on-site notes inside each HaoToo stop instead of rigid boilerplate templates.
 - **Zero-Credit reference first**: Checks HaoToo's public trip references (`search_public_trips`, `read_public_trip`) and cached place details (`get_place_details`) at **0 Credits**, and only calls `search_places` once per finalized stop.
+- **Clean trip budgets & smart hotel search**: Writes estimated budgets into HaoToo's real trip budget (`set_budget` with category caps and a breakdown note that also shows up in Overview › All Notes — never polluting actual expenses), and filters `search_hotels` by core coordinates, star rating, and price cap.
+- **Zero-restart fallback**: Includes `scripts/mcp-call.mjs` so freshly paired agents can start planning immediately without waiting for an MCP client restart.
 - **Free daily route optimization**: Runs `optimize_day` (0 Credits) on every planned day to eliminate unnecessary backtracking.
 - **Transparent Credit receipts**: Calls `read_membership` upfront, pauses for confirmation whenever estimated spend exceeds half of available Credits (or balance is `<= 30`), and reports exact Credits spent and remaining from tool receipts.
 
