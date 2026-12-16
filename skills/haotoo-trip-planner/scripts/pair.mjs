@@ -2,6 +2,7 @@
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
 
 const DEFAULT_ORIGIN = "https://howtoplanatrip.app";
@@ -12,10 +13,11 @@ const DEFAULT_ENDPOINT_PATH = path.join(DEFAULT_CONFIG_DIR, "mcp-endpoint");
 function printUsage() {
   console.log(
     [
-      "Usage: node pair.mjs --code <ht_pair_...> [--origin <url>] [--client <name>] [--out <key-file>] [--write-mcp-json <config.json>] [--server-name <name>]",
+      "Usage: node pair.mjs [--client <name>] [--origin <url>] [--out <key-file>] [--write-mcp-json <config.json>] [--server-name <name>] [--stdin]",
       "",
-      "Exchanges a 10-minute single-use HaoToo pairing code for a revocable personal MCP key,",
-      "writes the secret directly to a 0600 local file (default: ~/.config/haotoo/mcp-key),",
+      "Reads a 10-minute single-use HaoToo pairing code from an interactive terminal prompt or stdin",
+      "(keeping the code out of shell argv and chat history), exchanges it for a revocable personal",
+      "MCP key, writes the secret directly to a 0600 local file (default: ~/.config/haotoo/mcp-key),",
       "records the paired endpoint in ~/.config/haotoo/mcp-endpoint for zero-restart mcp-call.mjs,",
       "and never prints the permanent key to stdout or stderr.",
     ].join("\n"),
@@ -59,6 +61,32 @@ function writeSecretFile(filePath, content) {
   }
 }
 
+async function readPairingCode(values) {
+  const direct = (values.code ?? process.env.HAOTOO_PAIRING_CODE ?? "").trim();
+  if (direct) return direct;
+
+  if (values.stdin || !process.stdin.isTTY) {
+    const piped = readFileSync(0, "utf8").trim();
+    if (piped) {
+      const match = piped.match(/\b(ht_pair_[A-Za-z0-9_-]+)\b/u);
+      return match ? match[1] : piped;
+    }
+    if (values.stdin) return "";
+  }
+
+  if (process.stdin.isTTY) {
+    const rl = createInterface({ input: process.stdin, output: process.stderr });
+    try {
+      const answer = (await rl.question("Enter one-time HaoToo pairing code (ht_pair_...): ")).trim();
+      const match = answer.match(/\b(ht_pair_[A-Za-z0-9_-]+)\b/u);
+      return match ? match[1] : answer;
+    } finally {
+      rl.close();
+    }
+  }
+  return "";
+}
+
 function mergeMcpJson(configPath, endpoint, token, requestedServerName) {
   const resolved = expandHome(configPath);
   let doc = {};
@@ -97,6 +125,7 @@ async function main() {
   const { values } = parseArgs({
     options: {
       code: { type: "string" },
+      stdin: { type: "boolean" },
       origin: { type: "string" },
       client: { type: "string" },
       out: { type: "string" },
@@ -112,9 +141,9 @@ async function main() {
     return;
   }
 
-  const code = (values.code ?? process.env.HAOTOO_PAIRING_CODE ?? "").trim();
+  const code = await readPairingCode(values);
   if (!code || !code.startsWith("ht_pair_")) {
-    throw new Error("A valid one-time HaoToo pairing code (--code ht_pair_...) is required.");
+    throw new Error("A valid one-time HaoToo pairing code (ht_pair_...) is required via interactive prompt or stdin.");
   }
 
   const origin = resolveOrigin(values.origin ?? process.env.HAOTOO_ORIGIN);

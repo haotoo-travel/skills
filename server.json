@@ -1,0 +1,25 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.haotoo-travel/haotoo",
+  "title": "HaoToo Trip Planner",
+  "description": "Plan trips, verify places, optimize daily routes, and sync stays in HaoToo (好途旅行).",
+  "version": "1.6.0",
+  "websiteUrl": "https://howtoplanatrip.app/mcp",
+  "icons": [
+    {
+      "src": "https://howtoplanatrip.app/brand/app-icon-1024.png",
+      "mimeType": "image/png",
+      "sizes": ["1024x1024"]
+    }
+  ],
+  "repository": {
+    "url": "https://github.com/haotoo-travel/skills",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://howtoplanatrip.app/api/mcp"
+    }
+  ]
+}

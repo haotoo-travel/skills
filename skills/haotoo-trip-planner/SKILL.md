@@ -2,10 +2,10 @@
 name: haotoo-trip-planner
 description: Plan, organize, audit, and enrich real travel itineraries in HaoToo (好途) via the HaoToo MCP server. Use whenever the user asks to plan a trip, turn travel guides or wishlists into an itinerary, audit or optimize an existing HaoToo trip, or write researched practical POI notes with verified coordinates and route optimization.
 metadata:
-  version: "1.3.0"
+  version: "1.4.0"
 ---
 
-# HaoToo Trip Planner (Skill v1.3.0)
+# HaoToo Trip Planner (Skill v1.4.0)
 
 Build itineraries that read like advice from a well-traveled private concierge and work cleanly in the real world: tailored preferences, verified map coordinates, realistic outbound/return reference transport, zero closed-day mistakes, natural geographic flow, concise practical notes per stop, clean budget tracking (never fake expenses), and transparent Credit usage.
 
@@ -17,21 +17,21 @@ Read [references/poi-research-guide.md](references/poi-research-guide.md) when y
 
 Ensure the HaoToo remote MCP server (`https://howtoplanatrip.app/api/mcp`) is connected and authorized.
 
-### 1. Fast Silent Pairing (when given a 10-minute `ht_pair_...` code)
-Run the bundled silent pairing script so the permanent key is written directly to a `0600` local file (`~/.config/haotoo/mcp-key`, plus `~/.config/haotoo/mcp-endpoint`) and **never echoed into chat or tool logs**. Tell the user clearly which local MCP config file will be updated when passing `--write-mcp-json` (the script only merges the `mcpServers.haotoo` entry and preserves all existing servers):
+### 1. Secure Out-of-Band Pairing (when pairing a new client)
+To avoid placing one-time pairing codes or API keys into LLM chat history, tool-call arguments, or shell process listings, ask the user to run the bundled pairing script directly in their own terminal and paste their 10-minute single-use code at the interactive prompt (the script also accepts the code on stdin via `--stdin`). The script writes the permanent key directly to a `0600` local file (`~/.config/haotoo/mcp-key`, plus `~/.config/haotoo/mcp-endpoint`) and **never prints secrets to stdout or stderr**. Tell the user clearly which local MCP config file will be updated when using `--write-mcp-json` (it only merges `mcpServers.haotoo` and preserves all existing servers):
 
 ```bash
-node scripts/pair.mjs --code "<ht_pair_...>" --client "<Antigravity|Cursor|Claude Code|Codex|OpenClaw|WorkBuddy>" [--origin "<origin if provided>"] [--write-mcp-json "<config path>"]
+node scripts/pair.mjs --client "<Antigravity|Cursor|Claude Code|Codex|OpenClaw|WorkBuddy>" [--origin "<origin if provided>"] [--write-mcp-json "<config path>"]
 ```
 
 **Client MCP Config Path Cheat Sheet** (use directly — do not waste turns hunting for paths):
 - **Antigravity**: pass `--write-mcp-json ~/.gemini/config/mcp_config.json` (or `~/.gemini/antigravity/mcp_config.json` if that exists instead).
 - **Cursor**: pass `--write-mcp-json ~/.cursor/mcp.json`.
 - **OpenClaw / WorkBuddy / JSON MCP hosts**: pass `--write-mcp-json <host mcp.json path>` (it merges `mcpServers.haotoo` without printing the secret).
-- **Claude Code**: after `pair.mjs`, run `claude mcp add --transport http haotoo "$(cat ~/.config/haotoo/mcp-endpoint)" --header "Authorization: Bearer $(cat ~/.config/haotoo/mcp-key)"`.
-- **Codex**: set `HAOTOO_MCP_KEY` from `~/.config/haotoo/mcp-key` in local env and reference `bearer_token_env_var = "HAOTOO_MCP_KEY"`.
+- **Claude Code**: use native Streamable HTTP OAuth directly (`claude mcp add --transport http haotoo https://howtoplanatrip.app/api/mcp`) so no credential ever touches CLI arguments.
+- **Codex**: load `HAOTOO_MCP_KEY` from `~/.config/haotoo/mcp-key` in the local shell environment and reference `bearer_token_env_var = "HAOTOO_MCP_KEY"`.
 
-Never `cat` or print `~/.config/haotoo/mcp-key` back into chat. Tell the user pairing succeeded and that the one-time code in chat is now consumed and inactive.
+Never read, print, or echo `~/.config/haotoo/mcp-key` into chat. Once pairing succeeds, remind the user the single-use code is now consumed and inactive.
 
 ### 2. Zero-Restart Immediate Fallback (`scripts/mcp-call.mjs`)
 If you just finished pairing in this conversation and your host client has **not** reloaded native HaoToo MCP tools yet, **do not force the user to restart before planning**. You can immediately call any HaoToo MCP tool in the same session via the bundled helper (reads `~/.config/haotoo/mcp-key` silently):
@@ -48,7 +48,7 @@ For large JSON payloads (such as `add_stops_batch`), pipe JSON over stdin with `
 If you have no local terminal/filesystem access (e.g., Claude.ai web, ChatGPT web/app) and HaoToo MCP tools are unavailable: guide the user to add `https://howtoplanatrip.app/api/mcp` in their app's Connectors / Integrations settings and sign in with OAuth (or see `https://howtoplanatrip.app/mcp` / `/zh/mcp`).
 
 ### 4. Keeping Existing Users Updated Without Re-Pairing
-When `read_membership` returns `recommendedSkill`, compare `recommendedSkill.version` against this Skill's version (`1.3.0`). If a newer version is available, mention it **once** at the end of your reply with `recommendedSkill.updateCommand` (`npx skills add haotoo-travel/skills -g -y`) and reassure the user that updating the Skill keeps their saved `~/.config/haotoo/mcp-key` and MCP connector intact (**never** requires re-pairing, and **never** auto-run updates without asking).
+When `read_membership` returns `recommendedSkill`, compare `recommendedSkill.version` against this Skill's version (`1.4.0`). If a newer version is available, mention it **once** at the end of your reply with `recommendedSkill.updateCommand` (`npx skills add haotoo-travel/skills -g -y`) and reassure the user that updating the Skill keeps their saved `~/.config/haotoo/mcp-key` and MCP connector intact (**never** requires re-pairing, and **never** auto-run updates without asking).
 
 ## Core Principles
 
@@ -69,7 +69,7 @@ When `read_membership` returns `recommendedSkill`, compare `recommendedSkill.ver
 
 Call `read_membership` early to check `availableCredits` and the live `pricing` catalog:
 
-- **Always 0 Credits**: `list_trips`, `read_trip`, `read_membership`, `read_budget`, `set_budget`, `get_place_details`, `search_public_trips`, `read_public_trip`, `search_hotels`, `resolve_location`, `create_trip`, `save_place`, `save_places_batch`, `add_stop`, `add_stops_batch`, `update_stop_details`, `move_stop`, `reorder_day`, `create_trip_note`, `add_preparation_item`, `save_stay`, `save_transport`, `optimize_day`.
+- **Always 0 Credits**: `list_trips`, `read_trip`, `read_membership`, `read_budget`, `set_budget`, `get_place_details`, `search_public_trips`, `read_public_trip`, `search_hotels`, `resolve_location`, `create_trip`, `save_place`, `save_places_batch`, `add_stop`, `add_stops_batch`, `update_stop_details`, `move_stop`, `reorder_day`, `create_trip_note`, `add_preparation_item`, `save_stay`, `save_transport`, `optimize_day`, `notify_trip_ready`.
 - **2 Credits per non-empty call (0 when empty, fixed regardless of cache)**: `search_locations`, `search_places`.
 - **20 Credits first run per trip (0 on re-runs for the same trip)**: `plan_days`.
 
@@ -114,10 +114,11 @@ Every metered tool returns a `billing` receipt (`creditsCharged`, `availableCred
 - Add a whole-trip logistics summary with `create_trip_note` (neighborhood overview, airport/rail transfer, transit card/payment tips, reservation deadlines).
 - Add actionable pre-trip reminders with `add_preparation_item` (museum ticket release dates, dining reservations, rail passes, packing specifics).
 
-### Step 6: Optimize routes (0 Credits) & verify
+### Step 6: Optimize routes (0 Credits), verify & notify the App
 - Call `optimize_day` (0 Credits) on each planned day so walking/transit order minimizes backtracking without breaking pinned timing constraints.
 - Call `read_trip` once to verify the final schedule has no accidental gaps, duplicates, or awkward jumps.
-- Present a concise day-by-day summary, the exact HaoToo trip `url` returned by the tools verbatim (opens in the HaoToo App or browser; never invent paths), each recommended bookable hotel's exact `bookingUrl` returned by `search_hotels` (when present), any directly observed authoritative venue/restaurant booking links (with brief in-app deal tips for domestic restaurants instead of unstable group-buy URLs), any unverified reservations the user should book early, and exact **Credits spent + remaining balance**.
+- If `notify_trip_ready` is available on the server, call `notify_trip_ready` (`tripId`, concise 1-line `summary` in the user's language, 0 Credits) once after final verification so the user gets an iOS push notification that taps straight into the trip map (bypassing restricted in-app browsers). If the user has no push device or notifications off, proceed quietly without error.
+- Present a concise day-by-day summary, the exact HaoToo trip `url` returned by the tools verbatim (opens in the HaoToo App or browser; never invent paths), note if a push notification was sent to their phone, include each recommended bookable hotel's exact `bookingUrl` returned by `search_hotels` (when present), any directly observed authoritative venue/restaurant booking links (with brief in-app deal tips for domestic restaurants instead of unstable group-buy URLs), any unverified reservations the user should book early, and exact **Credits spent + remaining balance**.
 
 ## Workflow B: Turn a Travel Guide or Wishlist into a Trip
 
@@ -126,7 +127,7 @@ Every metered tool returns a `billing` receipt (`creditsCharged`, `availableCred
 3. Group places by neighborhood, fill missing context/closed-day facts via web search, anchor finalized stops once with `search_places`, and batch-verify with `get_place_details` (0 Credits, dropping permanently closed places).
 4. Write stops with `add_stops_batch` — keeping the user's own highlights while enriching with researched practical tips (and record any stated budget via `read_budget` + `set_budget`, never `add_expense`).
 5. Run free `optimize_day` per day (or use `plan_days` only when the user wants automated multi-day geographic clustering and understands the 20-Credit first-run cost).
-6. Report the organized itinerary, the exact HaoToo trip `url` returned by the tools verbatim, any recommended hotel `bookingUrl` returned by `search_hotels`, any places that could not be matched, and exact Credits spent + remaining.
+6. If `notify_trip_ready` is available, call it once (0 Credits) with a brief summary so the user can tap straight into the trip from their iOS notification. Report the organized itinerary, the exact HaoToo trip `url` returned by the tools verbatim, any recommended hotel `bookingUrl` returned by `search_hotels`, any places that could not be matched, and exact Credits spent + remaining.
 
 ## Workflow C: Audit & Enrich an Existing HaoToo Trip
 
@@ -139,4 +140,4 @@ Every metered tool returns a `billing` receipt (`creditsCharged`, `availableCred
    - **Thin notes**: stops lacking practical highlights, signature dishes, or booking reminders.
 4. Research missing POI-specific context on the web, then enrich stop notes via `update_stop_details` (always preserving existing user notes!) and run free `optimize_day` where backtracking exists.
 5. Do not delete stops or rearrange days without clear alignment; if a stop is permanently closed, flag it clearly and propose a replacement.
-6. End with a summary of improvements, the exact HaoToo trip `url` returned by `read_trip` verbatim, any verified hotel/official booking links without fabricating URLs, and exact Credits spent (often **0 Credits** for pure audits and enrichments).
+6. If `notify_trip_ready` is available and you made meaningful updates, call it once (0 Credits) with a brief summary so the user can tap straight into the updated trip from their phone. End with a summary of improvements, the exact HaoToo trip `url` returned by `read_trip` verbatim, any verified hotel/official booking links without fabricating URLs, and exact Credits spent (often **0 Credits** for pure audits and enrichments).
