@@ -18,7 +18,7 @@ Avoid copying a uniform metadata card for every place. Prioritize what helps the
 - **Real diner signal**: What locals and repeat visitors actually praise (and any honest caveats like cash-only or cramped seating).
 - **Must-order dishes / drinks**: 2–4 concrete house specialties (with local name if helpful for ordering).
 - **Timing & queue strategy**: Opening/midday-break hours, when lines spike, reservation policy, or walk-in queue tips.
-- **Price tier**: Rough per-person expectation (cross-check cached `priceLevel` when present).
+- **Price tier & deals**: Rough per-person expectation (cross-check cached `priceLevel` when present). Only include an official/booking URL (official site, Tabelog, OpenTable, or `get_place_details().websiteUri`) when observed verbatim; for mainland China restaurants, add a concise in-app deal tip (e.g., typical Dianping/Meituan set price range) instead of pasting unstable group-buy URLs.
 
 ### Viewpoints, Parks, Temples & Natural Scenery
 - **Best time of day / light**: Sunrise, morning calm, golden hour, sunset, or evening illumination.
