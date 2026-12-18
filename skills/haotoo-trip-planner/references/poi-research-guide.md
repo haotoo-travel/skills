@@ -87,17 +87,19 @@ Aim for **2–5 short, scannable lines** (roughly 60–160 words in English or 9
 | `search_public_trips`, `read_public_trip`, `search_hotels` | 0 | Cache/public projection or hotel inventory (supports `starRatings`, budget cap, `price_asc`) |
 | `get_place_details` (1–15 IDs per call) | 0 | Cache-only; zero external calls |
 | `resolve_location`, `create_trip`, `add_stops_batch`, `update_stop_details`, `create_trip_note`, `add_preparation_item`, `save_stay`, `save_transport` | 0 | Always free |
-| `optimize_day` | 0 | Free single-day route optimization |
+| `optimize_day`, `notify_trip_ready`, `grant_import_consent`, `get_travel_guide_read` | 0 | Free route optimization, iOS push handoff, consent registration, and guide status polling |
 | `search_locations` | 2 | Non-empty results; 0 when empty |
 | `search_places` | 2 | Non-empty results; 0 when empty |
 | `plan_days` | 20 | First run on a trip; 0 on subsequent runs for that trip |
+| `read_travel_guides` (1–5 public URLs) | App parity | `0` to quote; `10` min / guide (`5`/image up to 10 images, `10`/5k text chars, `3`/video min); `0` if unreadable/empty; no cache-hit discount |
 
 **Rule of thumb for a typical 3–5 day trip (12–20 stops)**:
 - 1 destination lookup (`search_locations`): `2` Credits
 - 12–20 finalized stop anchors (`search_places`): `24–40` Credits
 - Free `get_place_details` + `add_stops_batch` + `optimize_day`: `0` Credits
-- **Total without `plan_days`**: ~`26–42` Credits (add `20` only if `plan_days` is invoked).
+- **Total without `plan_days`**: ~`26–42` Credits (add `20` only if `plan_days` is invoked; plus `read_travel_guides` quote when reading public social/web/PDF guide links — e.g., a 6-image Xiaohongshu album is `30` Credits).
 
 **Soft Confirmation Trigger**:
-- Pause and confirm before metered calls if `estimatedCredits > availableCredits / 2`, OR `availableCredits <= 30`, OR `estimatedCredits > availableCredits`.
+- For `read_travel_guides`: the server automatically pauses at the quote step (`0` Credits) whenever `confirmBeforeSpend` is enabled, or an unconfirmed batch exceeds `30` Credits, exceeds half of `availableCredits`, or `availableCredits <= 30`.
+- For `search_locations` / `search_places` / `plan_days`: pause and confirm before metered calls if `estimatedCredits > availableCredits / 2`, OR `availableCredits <= 30`, OR `estimatedCredits > availableCredits`.
 - Otherwise, share the brief estimate and proceed cleanly.
