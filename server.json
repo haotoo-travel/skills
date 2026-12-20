@@ -3,7 +3,7 @@
   "name": "io.github.haotoo-travel/haotoo",
   "title": "HaoToo Trip Planner",
   "description": "Plan trips, verify places, optimize daily routes, and sync stays in HaoToo (好途旅行).",
-  "version": "1.6.0",
+  "version": "1.9.0",
   "websiteUrl": "https://howtoplanatrip.app/mcp",
   "icons": [
     {
