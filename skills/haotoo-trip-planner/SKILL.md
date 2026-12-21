@@ -2,10 +2,10 @@
 name: haotoo-trip-planner
 description: Plan, organize, audit, and enrich real travel itineraries in HaoToo (好途) via the HaoToo MCP server. Use whenever the user asks to plan a trip, turn travel guides or wishlists into an itinerary, audit or optimize an existing HaoToo trip, or write researched practical POI notes with verified coordinates and route optimization.
 metadata:
-  version: "1.6.0"
+  version: "1.6.1"
 ---
 
-# HaoToo Trip Planner (Skill v1.6.0)
+# HaoToo Trip Planner (Skill v1.6.1)
 
 Build itineraries that read like advice from a well-traveled private concierge and work cleanly in the real world: tailored preferences, verified map coordinates, realistic outbound/return reference transport, zero closed-day mistakes, natural geographic flow, concise practical notes per stop, clean budget tracking (never fake expenses), and transparent Credit usage.
 
@@ -48,7 +48,7 @@ For large JSON payloads (such as `add_stops_batch`), pipe JSON over stdin with `
 If you have no local terminal/filesystem access (e.g., Claude.ai web, ChatGPT web/app) and HaoToo MCP tools are unavailable: guide the user to add `https://howtoplanatrip.app/api/mcp` in their app's Connectors / Integrations settings and sign in with OAuth (or see `https://howtoplanatrip.app/mcp` / `/zh/mcp`).
 
 ### 4. Keeping Existing Users Updated Without Re-Pairing
-When `read_membership` returns `recommendedSkill`, compare `recommendedSkill.version` against this Skill's version (`1.6.0`). If a newer version is available, mention it **once** at the end of your reply with `recommendedSkill.updateCommand` (`npx skills add haotoo-travel/skills -g -y`) and reassure the user that updating the Skill keeps their saved `~/.config/haotoo/mcp-key` and MCP connector intact (**never** requires re-pairing, and **never** auto-run updates without asking).
+When `read_membership` returns `recommendedSkill`, compare `recommendedSkill.version` against this Skill's version (`1.6.1`). If a newer version is available, mention it **once** at the end of your reply with `recommendedSkill.updateCommand` (`npx skills add haotoo-travel/skills -g -y`) and reassure the user that updating the Skill keeps their saved `~/.config/haotoo/mcp-key` and MCP connector intact (**never** requires re-pairing, and **never** auto-run updates without asking).
 
 ## Core Principles
 
@@ -116,15 +116,15 @@ Every metered tool returns a `billing` receipt (`creditsCharged`, `availableCred
 - Save hotel/stay (`save_stay` — using filtered `search_hotels` with `tripId` first, or researched local chain via `search_places` when needed). Keep each recommended bookable hotel's exact `bookingUrl` from `search_hotels` ready for the final reply.
 - When cross-city with a known departure city (not local or explicit self-drive), anchor origin/destination stations or airports via `search_places` and save outbound and return reference transport via `save_transport` (filling `serviceNumber`, `departureLocalTime`, `arrivalLocalTime`, and `notes` with primary + 1–2 backup options, reference fares, station-to-hotel transfer time, and a clear reminder to verify live schedules/availability on 12306 or the airline).
 - Batch-add stops with `add_stops_batch` (up to 25 stops per call, 0 Credits), passing each stop's `placeRef` returned by `search_places`. Give every stop:
-  - Realistic `plannedStartTime` (`HH:MM`) and `durationMinutes`.
+  - Realistic `durationMinutes`, while **omitting `plannedStartTime` on flexible visits** (place suggested visit windows such as `"Suggested: morning 09:30–11:30"` inside `notes` instead, because `plannedStartTime` acts as a fixed time anchor that locks route optimization).
   - A concise, high-value `notes` field written like a sharp local friend (highlights, what to order/see, booking/timing tip, short opening/closed reminder if critical — typically 2–5 compact lines, never generic fluff).
 - If the user mentioned a budget: for **Pro** accounts (`proAccess.budgets === true`), call `read_budget` and `set_budget` (0 Credits) to set total budget, category caps (in minor units, e.g., ¥1,500 = `150000`), and a clean Markdown breakdown in `budget.note` (never create fake expenses with `add_expense`!). For **Free** accounts, keep estimated budget breakdowns in your chat reply (do not call `set_budget` or hide budgets inside `create_trip_note`) and politely mention HaoToo Pro.
 - Add a whole-trip logistics summary with `create_trip_note` formatted in clean Markdown (`###` headings, `- **Label**: details` bullets, blank lines between sections).
 - Add actionable pre-trip reminders with `add_preparation_item` (use `scope: "personal"` for Free accounts; `scope: "shared"` requires HaoToo Pro).
 
-### Step 6: Optimize routes (0 Credits), verify & notify the App
-- Call `optimize_day` (0 Credits) on each planned day so walking/transit order minimizes backtracking without breaking pinned timing constraints.
-- Call `read_trip` once to verify the final schedule has no accidental gaps, duplicates, or awkward jumps.
+### Step 6: Optimize routes FIRST (0 Credits), pin hard-timed anchors, verify & notify the App
+- Call `optimize_day` (0 Credits) on each planned day **first** to confirm the shortest geographic walking/transit order. If a day returns `lockedByStartTimes: true`, clear non-essential start times or adjust order explicitly before proceeding.
+- Call `read_trip` once to verify pacing and transit flow, then apply `plannedStartTime` via `update_stop_details` **only to genuinely hard-timed reservations or timed-entry tickets** (leaving flexible visits untimed so the traveler's in-app magic-wand route optimizer remains usable).
 - If `notify_trip_ready` is available on the server, call `notify_trip_ready` (`tripId`, concise 1-line `summary` in the user's language, 0 Credits) once after final verification so the user gets an immediate iOS push notification that taps straight into the trip map (the server also runs a ~90s idle push fallback if a client omits this call). If the user has no push device or notifications off, proceed quietly without error.
 - Present a concise day-by-day summary, the exact HaoToo trip `url` returned by the tools verbatim (opens in the HaoToo App or browser; never invent paths), note if a push notification was sent to their phone, include each recommended bookable hotel's exact `bookingUrl` returned by `search_hotels` (when present), any directly observed authoritative venue/restaurant booking links (with brief in-app deal tips for domestic restaurants instead of unstable group-buy URLs), any unverified reservations the user should book early, and exact **Credits spent + remaining balance**.
 
@@ -145,9 +145,9 @@ Every metered tool returns a `billing` receipt (`creditsCharged`, `availableCred
    - Enrich the trip with whatever the user needs beyond the raw guide: filtered `search_hotels` recommendations (keeping exact `bookingUrl`), cross-city reference trains/flights via web search + `save_transport`, realistic meal/rest pacing, budget via `read_budget` + `set_budget` for Pro accounts (never `add_expense`; for Free accounts share estimated breakdowns in chat), and clean Markdown stop notes combining the guide's highlights with verified on-site tips.
 4. **Anchor finalized stops once & write the trip**:
    - Apply the Soft Credit Confirmation Rule before calling `search_locations` / `search_places` (for finalized stops only).
-   - Write stops with `add_stops_batch` (0 Credits), plus whole-trip logistics (`create_trip_note`) and checklists (`add_preparation_item`).
-5. **Optimize routes & notify**:
-   - Run free `optimize_day` per day (or use `plan_days` only when the user wants automated multi-day geographic clustering and understands the 20-Credit first-run cost).
+   - Write stops with `add_stops_batch` (0 Credits) — omitting `plannedStartTime` on flexible stops and keeping suggested time windows in stop notes — plus whole-trip logistics (`create_trip_note`) and checklists (`add_preparation_item`).
+5. **Optimize routes FIRST, then pin hard-timed slots & notify**:
+   - Run free `optimize_day` per day **first** to settle geographic order (or use `plan_days` only when the user wants automated multi-day geographic clustering and understands the 20-Credit first-run cost). Only afterward set `plannedStartTime` via `update_stop_details` on genuinely hard-timed reservations or timed-entry tickets so in-app route optimization remains usable.
    - Call `read_trip` once to verify, and if `notify_trip_ready` is available, call it once (0 Credits) with a brief summary so the user can tap straight into the trip from their iOS notification. Report the organized itinerary, key feasibility adjustments, the exact HaoToo trip `url` returned by the tools verbatim, any recommended hotel `bookingUrl` returned by `search_hotels`, any unreadable links or unmatched places, and exact combined Credits spent (guide reading + place anchoring) and remaining balance.
 
 ## Workflow C: Audit & Enrich an Existing HaoToo Trip
@@ -159,6 +159,6 @@ Every metered tool returns a `billing` receipt (`creditsCharged`, `availableCred
    - **Geography & backtracking**: zig-zagging across town on the same day.
    - **Pacing**: overpacked days (>6–7 heavy stops) or missing meal/transit buffers.
    - **Thin notes**: stops lacking practical highlights, signature dishes, or booking reminders.
-4. Research missing POI-specific context on the web, then enrich stop notes via `update_stop_details` (always preserving existing user notes!) and run free `optimize_day` where backtracking exists.
+4. Research missing POI-specific context on the web, then enrich stop notes via `update_stop_details` (always preserving existing user notes!) and run free `optimize_day` where backtracking exists (if `lockedByStartTimes: true` is returned, note which pinned start times prevented reordering before asking or adjusting).
 5. Do not delete stops or rearrange days without clear alignment; if a stop is permanently closed, flag it clearly and propose a replacement.
 6. If `notify_trip_ready` is available and you made meaningful updates, call it once (0 Credits) with a brief summary so the user can tap straight into the updated trip from their phone. End with a summary of improvements, the exact HaoToo trip `url` returned by `read_trip` verbatim, any verified hotel/official booking links without fabricating URLs, and exact Credits spent (often **0 Credits** for pure audits and enrichments).
