@@ -2,10 +2,10 @@
 name: haotoo-trip-planner
 description: Plan, organize, audit, and enrich real travel itineraries in HaoToo (好途) via the HaoToo MCP server. Use whenever the user asks to plan a trip, turn travel guides or wishlists into an itinerary, audit or optimize an existing HaoToo trip, or write researched practical POI notes with verified coordinates and route optimization.
 metadata:
-  version: "1.6.1"
+  version: "1.6.2"
 ---
 
-# HaoToo Trip Planner (Skill v1.6.1)
+# HaoToo Trip Planner (Skill v1.6.2)
 
 Build itineraries that read like advice from a well-traveled private concierge and work cleanly in the real world: tailored preferences, verified map coordinates, realistic outbound/return reference transport, zero closed-day mistakes, natural geographic flow, concise practical notes per stop, clean budget tracking (never fake expenses), and transparent Credit usage.
 
@@ -48,7 +48,7 @@ For large JSON payloads (such as `add_stops_batch`), pipe JSON over stdin with `
 If you have no local terminal/filesystem access (e.g., Claude.ai web, ChatGPT web/app) and HaoToo MCP tools are unavailable: guide the user to add `https://howtoplanatrip.app/api/mcp` in their app's Connectors / Integrations settings and sign in with OAuth (or see `https://howtoplanatrip.app/mcp` / `/zh/mcp`).
 
 ### 4. Keeping Existing Users Updated Without Re-Pairing
-When `read_membership` returns `recommendedSkill`, compare `recommendedSkill.version` against this Skill's version (`1.6.1`). If a newer version is available, mention it **once** at the end of your reply with `recommendedSkill.updateCommand` (`npx skills add haotoo-travel/skills -g -y`) and reassure the user that updating the Skill keeps their saved `~/.config/haotoo/mcp-key` and MCP connector intact (**never** requires re-pairing, and **never** auto-run updates without asking).
+When `read_membership` returns `recommendedSkill`, compare `recommendedSkill.version` against this Skill's version (`1.6.2`). If a newer version is available, mention it **once** at the end of your reply with `recommendedSkill.updateCommand` (`npx skills add haotoo-travel/skills -g -y`) and reassure the user that updating the Skill keeps their saved `~/.config/haotoo/mcp-key` and MCP connector intact (**never** requires re-pairing, and **never** auto-run updates without asking).
 
 ## Core Principles
 
@@ -75,13 +75,13 @@ Call `read_membership` early to check `tier`, `proAccess`, `canCreatePrivateTrip
 
 - **Always 0 Credits**: `list_trips`, `read_trip`, `read_membership`, `read_budget`, `set_budget`, `get_place_details`, `search_public_trips`, `read_public_trip`, `search_hotels`, `resolve_location`, `create_trip`, `save_place`, `save_places_batch`, `add_stop`, `add_stops_batch`, `update_stop_details`, `move_stop`, `reorder_day`, `create_trip_note`, `add_preparation_item`, `save_stay`, `save_transport`, `optimize_day`, `notify_trip_ready`, `grant_import_consent`, `get_travel_guide_read`.
 - **2 Credits per non-empty call (0 when empty, fixed regardless of cache)**: `search_locations`, `search_places`.
-- **20 Credits first run per trip (0 on re-runs for the same trip)**: `plan_days`.
+- **Whole-trip route optimization (`plan_days`)**: Always **0 Credits for HaoToo Pro** accounts (on any editable trip); for Free accounts, **20 Credits** on the first run per trip (`0` on re-runs for the same trip).
 - **Travel guide link reading (`read_travel_guides`, when available on the server)**: Priced identically to HaoToo App imports (`10` Credits minimum per readable guide; `5` Credits per image capped at 10 images; `10` Credits per 5,000 text characters; `3` Credits per video minute; `0` Credits if a link is unsupported, unreadable, or yields no usable travel content; same price whether cached or fresh). Measuring/quoting costs `0` Credits; actual extraction pauses for explicit user confirmation whenever `confirmBeforeSpend` is enabled, or an unconfirmed batch exceeds `30` Credits, exceeds half of `availableCredits`, or `availableCredits <= 30`.
 
 **Mandatory Import Consent Rule (NEVER auto-approve)**:
 When `read_travel_guides` returns `status: "consent_required"` (`IMPORT_CONSENT_REQUIRED`), **STOP immediately**. Never call `grant_import_consent` silently or in the same turn before asking the user. Present the localized disclosure from the tool response (Cloudflare Workers AI video audio transcription, DeepSeek text/image extraction, public link/media reading, the Privacy Policy URL, and anytime withdrawal in HaoToo Privacy & legal), wait for the user's explicit agreement in chat, and only in the next turn call `grant_import_consent({ version, confirmedByUserAfterDisclosure: true })` before retrying `read_travel_guides`.
 
-Before starting metered searches (`search_locations` / `search_places` / `plan_days`), estimate the Credit cost (`~2 Credits × finalized places + destination/departure lookup`, plus `20` only if `plan_days` is needed):
+Before starting metered searches (`search_locations` / `search_places`, plus `plan_days` on unpaid trips for Free accounts), estimate the Credit cost (`~2 Credits × finalized places + destination/departure lookup`, plus `20` only when a Free user runs `plan_days` for the first time on a trip):
 
 - **Proceed smoothly** (state the brief estimate and continue) when `availableCredits` covers the estimate **AND** estimated spend is **at most half (`<= 50%`) of `availableCredits`** **AND** `availableCredits > 30`.
 - **Pause and ask for confirmation first** when estimated spend exceeds half of `availableCredits`, OR `availableCredits <= 30`, OR balance is insufficient. Offer a leaner alternative (e.g., manual day clustering + free `optimize_day` instead of `plan_days`, or fewer stops).
@@ -147,7 +147,7 @@ Every metered tool returns a `billing` receipt (`creditsCharged`, `availableCred
    - Apply the Soft Credit Confirmation Rule before calling `search_locations` / `search_places` (for finalized stops only).
    - Write stops with `add_stops_batch` (0 Credits) — omitting `plannedStartTime` on flexible stops and keeping suggested time windows in stop notes — plus whole-trip logistics (`create_trip_note`) and checklists (`add_preparation_item`).
 5. **Optimize routes FIRST, then pin hard-timed slots & notify**:
-   - Run free `optimize_day` per day **first** to settle geographic order (or use `plan_days` only when the user wants automated multi-day geographic clustering and understands the 20-Credit first-run cost). Only afterward set `plannedStartTime` via `update_stop_details` on genuinely hard-timed reservations or timed-entry tickets so in-app route optimization remains usable.
+   - Run free `optimize_day` per day **first** to settle geographic order (or use `plan_days` when the user wants automated multi-day geographic clustering — always 0 Credits for Pro accounts, 20 Credits first run per trip for Free accounts). Only afterward set `plannedStartTime` via `update_stop_details` on genuinely hard-timed reservations or timed-entry tickets so in-app route optimization remains usable.
    - Call `read_trip` once to verify, and if `notify_trip_ready` is available, call it once (0 Credits) with a brief summary so the user can tap straight into the trip from their iOS notification. Report the organized itinerary, key feasibility adjustments, the exact HaoToo trip `url` returned by the tools verbatim, any recommended hotel `bookingUrl` returned by `search_hotels`, any unreadable links or unmatched places, and exact combined Credits spent (guide reading + place anchoring) and remaining balance.
 
 ## Workflow C: Audit & Enrich an Existing HaoToo Trip
