@@ -1,5 +1,7 @@
 # HaoToo Skills
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-haotoo-travel-skills-89778ef1/badge.svg)](https://www.tensorblock.co/mcp/servers/github-haotoo-travel-skills-89778ef1)
+
 Official open-source AI agent Skills for **[HaoToo Trip Planner (好途旅行)](https://howtoplanatrip.app)** via remote MCP.
 
 Works with **Claude Code, Codex, Cursor, Antigravity, WorkBuddy, OpenClaw**, and any agent supporting the open [Agent Skills](https://agentskills.io) format.
